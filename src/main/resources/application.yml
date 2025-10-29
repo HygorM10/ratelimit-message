@@ -1,0 +1,29 @@
+logging:
+  level:
+    com.giffing.bucket4j: debug
+
+spring:
+  application:
+    name: ratelimit-message
+  data:
+    redis:
+      port: 6379
+bucket4j:
+  enabled: true
+  cache-to-use: redis-lettuce
+  filter-config-caching-enabled: true
+  filter-config-cache-name: filterConfigCache
+  filters:
+    - cache-name: rate-limit-buckets
+      id: rate-limit-messages
+      filter-method: webflux
+      rate-limits:
+        - cache-key: getHeaders().getFirst('X-Request-ID')
+          execute-predicates:
+            - name: PATH=/messages**
+            - name: METHOD=GET
+          bandwidths:
+            - capacity: 5
+              time: 10
+              unit: minutes
+              refill-speed: greedy
